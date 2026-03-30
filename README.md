@@ -1,84 +1,112 @@
-# Research Assistant - Multi-Agent Research Paper Writer
+# Research Assistant - Multi-Agent AI Research Paper Writer
 
-A multi-agent research assistant using LangChain and LangGraph that automates the research paper writing process with Ollama for local LLM inference.
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+A multi-agent research assistant that automates the academic research paper writing process using LangChain, LangGraph, and Ollama. The system searches multiple sources, analyzes findings, and produces properly formatted academic papers with citations.
+
+## Overview
+
+This project orchestrates four specialized AI agents that work together to produce high-quality research papers:
+
+1. **Research Agent** - Searches DuckDuckGo, Wikipedia, arXiv, and PubMed for relevant information
+2. **Analysis Agent** - Organizes, filters, and synthesizes research findings
+3. **Writer Agent** - Produces a structured academic paper following best practices
+4. **Supervisor Agent** - Reviews output and requests revisions until quality standards are met
+
+The agents iterate through revision cycles until the paper meets academic standards for completeness, citations, structure, and content quality.
+
+## Features
+
+- **Multi-Source Research**: Searches 4 sources (DuckDuckGo, Wikipedia, arXiv, PubMed)
+- **Offline Mode**: Can run without internet using only LLM knowledge
+- **Proper Citations**: Generates APA 7th Edition formatted citations
+- **Iterative Refinement**: Supervisor ensures quality through revision loops
+- **Dual Output**: Both Markdown and LaTeX formats
+- **Flexible Model Support**: Works with Ollama Cloud or local Ollama models
+- **No API Keys Required**: Uses free open-access search sources
 
 ## Architecture
 
-The system uses four specialized AI agents:
-
-1. **Research Agent**: Searches the internet and free databases (DuckDuckGo, Wikipedia, arXiv) without requiring API keys
-2. **Analysis Agent**: Sorts and organizes the research findings
-3. **Writer Agent**: Writes the paper based on the markdown template
-4. **Supervisor Agent**: Oversees all agents and provides corrections when necessary
-
-## Workflow
-
 ```
-Research Topic → Research Agent → Analysis Agent → Writer Agent → Supervisor Agent
-                                                       ↑                    │
-                                                       └────────────────────┘
-                                                         (revision loop)
+┌─────────────────┐
+│   User Topic    │
+└────────┬────────┘
+         ▼
+┌─────────────────┐     ┌─────────────────┐
+│ Research Agent  │────▶│  Analysis Agent │
+│  - DuckDuckGo   │     │  - Organize     │
+│  - Wikipedia    │     │  - Synthesize   │
+│  - arXiv        │     │  - Filter       │
+│  - PubMed       │     └────────┬────────┘
+└─────────────────┘              │
+                                 ▼
+                        ┌─────────────────┐
+                        │  Writer Agent   │
+                        │  - Structure    │
+                        │  - Citations    │
+                        │  - Content      │
+                        └────────┬────────┘
+                                 │
+                                 ▼
+                        ┌─────────────────┐
+                        │Supervisor Agent │
+                        │  - Quality Check│
+                        │  - Approve/     │
+                        │    Revise       │
+                        └────────┬────────┘
+                                 │
+                    ┌────────────┴────────────┐
+                    │                           │
+                    ▼                           ▼
+            ┌─────────────┐             ┌──────────────┐
+            │  Revise     │             │   APPROVED   │
+            │  (Loop back)│             │   ✓ Output   │
+            └─────────────┘             └──────────────┘
 ```
 
 ## Installation
 
-```bash
-pip install -r requirements.txt
-```
-
 ### Prerequisites
 
-- Python 3.9+
-- [Ollama](https://ollama.ai) installed and running locally
+- Python 3.9 or higher
+- [Ollama](https://ollama.ai) (for local models) or Ollama Cloud account
 
-### Setup Ollama
-
-```bash
-# Install Ollama from https://ollama.ai
-# Then pull the default model:
-ollama pull glm-5:cloud
-
-# Or use other available models:
-ollama pull llama3.2
-ollama pull phi3.5
-ollama pull glm-4.6:cloud
-```
-
-### Ollama Cloud (with API Key)
-
-To use Ollama Cloud with glm5:
+### Quick Start
 
 ```bash
-# Set your API key in .env or via command line
-export OLLAMA_API_KEY=your-api-key
+# Clone the repository
+git clone https://github.com/yourusername/research-assistant.git
+cd research-assistant
 
-# Or pass it directly
-python main.py --topic "Your Topic" --api-key your-api-key
+# Install dependencies
+pip install -r requirements.txt
+
+# Set up environment (optional)
+cp .env.example .env
+# Edit .env with your settings
+
+# Run with default settings
+python main.py --topic "Your Research Topic Here"
 ```
 
 ## Usage
 
-### Check Ollama Status
-
-```bash
-python main.py --status
-```
-
 ### Basic Usage
 
 ```bash
-python main.py --topic "Artificial Intelligence in Healthcare"
-```
+# Using offline mode (LLM only, no web searches)
+python main.py --topic "What is the optimal diet for a 30 year old" --offline
 
-### Advanced Options
+# Using online mode (searches DuckDuckGo, Wikipedia, arXiv, PubMed)
+python main.py --topic "Machine Learning in Drug Discovery"
 
-```bash
+# With custom settings
 python main.py \
     --topic "Quantum Computing Applications" \
     --model llama3.2 \
-    --ollama-host http://localhost:11434 \
-    --output my_output \
-    --max-iterations 5
+    --max-iterations 2 \
+    --output ./my_papers
 ```
 
 ### Command Line Arguments
@@ -87,162 +115,240 @@ python main.py \
 |----------|-------|-------------|---------|
 | `--topic` | `-t` | Research topic (required) | - |
 | `--model` | `-m` | LLM model to use | glm-5:cloud |
-| `--ollama-host` | `-H` | Ollama host URL | http://localhost:11434 |
-| `--api-key` | `-k` | Ollama Cloud API key | - |
+| `--offline` | - | Run without web searches | false |
+| `--max-iterations` | `-i` | Max revision loops | 3 |
 | `--output` | `-o` | Output directory | output |
-| `--max-iterations` | `-i` | Max revision iterations | 3 |
-| `--skip-pull` | - | Skip automatic model pulling | false |
-| `--status` | - | Print Ollama status and exit | false |
-
-## Configuration
+| `--api-key` | `-k` | Ollama Cloud API key | - |
+| `--status` | - | Print configuration status | false |
 
 ### Environment Variables
 
-Create a `.env` file (copy from `.env.example`):
+Create a `.env` file (see `.env.example`):
 
 ```env
-# Ollama Configuration
+# Model Configuration
 OLLAMA_MODEL=glm-5:cloud
-OLLAMA_HOST=http://localhost:11434
 
-# For Ollama Cloud with API key
-# OLLAMA_API_KEY=your-api-key
+# For Ollama Cloud (optional)
+OLLAMA_API_KEY=your-api-key
+
+# For local Ollama (optional)
+OLLAMA_HOST=http://localhost:11434
 ```
 
-### Remote Ollama Instance
+## Supported Models
 
-To use a remote Ollama server or Ollama Cloud:
+Works with any Ollama-compatible model:
+
+| Model | Type | Best For |
+|-------|------|----------|
+| glm-5:cloud | Cloud | High quality, fast (default) |
+| llama3.2 | Local | Balanced performance |
+| phi3.5 | Local | Efficient, capable |
+| llama3.1:8b | Local | Higher quality output |
 
 ```bash
-# Ollama Cloud with API key
-python main.py --topic "Your Topic" --api-key your-api-key
-
-# Or set in .env
-OLLAMA_API_KEY=your-api-key
+# Use a specific model
+python main.py --topic "Your topic" --model llama3.2
 ```
 
-Or set in `.env`:
-```env
-OLLAMA_API_KEY=your-api-key
-OLLAMA_CLOUD_HOST=https://api.ollama.cloud
-```
+## Output
 
-## Output Files
+The system produces two files:
 
-The system generates two files in the output directory:
+### 1. Markdown (`.md`)
+Human-readable format with proper sections, citations, and formatting.
 
-1. **Markdown file** (`.md`): Human-readable research paper
-2. **LaTeX file** (`.tex`): Scientific paper format for publication
+### 2. LaTeX (`.tex`)
+Publication-ready format for academic journals and conferences.
+
+Both files are saved to the output directory (default: `output/`) with timestamps.
 
 ## Project Structure
 
 ```
 research_assistant/
-├── main.py                     # Entry point
-├── requirements.txt            # Dependencies
-├── .env.example               # Environment config template
+├── main.py                      # Entry point
+├── requirements.txt             # Python dependencies
+├── .env.example                 # Environment template
+├── .gitignore                   # Git ignore rules
+├── README.md                    # This file
 ├── src/
 │   ├── __init__.py
-│   ├── state.py               # State definitions
-│   ├── workflow.py            # LangGraph workflow
-│   ├── ollama_config.py       # Ollama configuration & setup
-│   ├── output_formatter.py    # MD/LaTeX formatter
+│   ├── state.py                 # LangGraph state definitions
+│   ├── workflow.py               # Agent orchestration
+│   ├── ollama_config.py          # Ollama configuration
+│   ├── output_formatter.py       # Output formatting
 │   ├── agents/
 │   │   ├── __init__.py
-│   │   ├── research_agent.py      # Search agent
-│   │   ├── analysis_agent.py      # Sort/organize agent
-│   │   ├── writer_agent.py        # Paper writer agent
-│   │   └── supervisor_agent.py     # Quality control agent
+│   │   ├── research_agent.py     # Search and gather
+│   │   ├── analysis_agent.py     # Organize findings
+│   │   ├── writer_agent.py       # Generate paper
+│   │   └── supervisor_agent.py   # Quality control
 │   └── tools/
 │       ├── __init__.py
-│       └── search_tools.py        # Free search tools
-├── templates/
-│   ├── paper_template.md      # Markdown template
-│   └── paper_template.tex     # LaTeX template
-└── output/                    # Generated papers
+│       └── search_tools.py        # Search tool implementations
+└── templates/
+    ├── paper_template.md          # Paper structure template
+    └── paper_template.tex         # LaTeX template
 ```
 
-## Features
+## API Reference
 
-- **Local & Cloud LLM**: Supports local Ollama and Ollama Cloud with API key
-- **Default Model**: glm5 via Ollama Cloud (configurable)
-- **Free Tools**: Uses DuckDuckGo, Wikipedia, and arXiv (no API keys required)
-- **Iterative Refinement**: Supervisor can request revisions up to max iterations
-- **Dual Output**: Generates both Markdown and LaTeX formats
-- **Configurable**: Adjustable model, iterations, output directory, and Ollama host
-
-## Supported Models
-
-Works with any Ollama-compatible model. Available on your system:
-
-| Model | Size | Status |
-|-------|------|--------|
-| glm-5:cloud | cloud | Default (cloud model) |
-| glm-4.6:cloud | cloud | Alternative cloud model |
-| llama3.2:latest | 2.0 GB | Local model |
-| phi3.5:latest | 2.2 GB | Local model |
-| llama3.1:8b | 4.9 GB | Larger local model |
-
-Use any of these with `--model <model_name>`
-
-## Example Workflow
+### Programmatic Usage
 
 ```python
 from src.workflow import ResearchWorkflow
-from src.ollama_config import check_and_setup_ollama
-
-# Setup Ollama (local or cloud)
-config = check_and_setup_ollama(model="glm-5:cloud", api_key="your-api-key")
+from src.output_formatter import OutputFormatter
 
 # Create workflow
 workflow = ResearchWorkflow(
     model_name="glm-5:cloud",
-    base_url=config.host,
-    api_key=config.api_key
+    offline=True  # Set to False to enable web searches
 )
 
 # Run research
-result = workflow.run("Machine Learning in Drug Discovery")
+result = workflow.run("Your research topic")
 
-print(result["paper_content"])
+# Get output
+paper_content = result["paper_content"]
+print(paper_content)
+
+# Save to custom location
+formatter = OutputFormatter(output_dir="./papers")
+md_path = formatter.save_markdown(paper_content, "my_topic")
+print(f"Saved to: {md_path}")
 ```
+
+### Customizing Agents
+
+Each agent can be configured independently:
+
+```python
+from src.agents.research_agent import ResearchAgent
+from src.agents.writer_agent import WriterAgent
+
+# Custom research agent
+research_agent = ResearchAgent(
+    model_name="llama3.2",
+    offline=False
+)
+
+# Custom writer agent  
+writer_agent = WriterAgent(
+    model_name="glm-5:cloud"
+)
+```
+
+## Paper Quality Standards
+
+The Supervisor Agent enforces these quality criteria:
+
+1. **Complete Sections**: All required sections present (Abstract, Introduction, Literature Review, Methodology, Results, Discussion, Conclusion, References)
+2. **Proper Citations**: All claims supported by in-text citations in APA format
+3. **Thorough Limitations**: Honest assessment of study limitations
+4. **Quantitative Data**: Specific numbers and statistics where applicable
+5. **Research Design**: Type clearly specified (systematic review, meta-analysis, etc.)
+6. **Evidence-Based**: All claims backed by cited sources
 
 ## Troubleshooting
 
-### Ollama Not Running
+### Common Issues
 
-```
-Error: Ollama is not running!
-```
+**Import Errors**
 
-**Solution**: Start Ollama:
 ```bash
-ollama serve
+# Ensure all dependencies are installed
+pip install -r requirements.txt
+
+# If using PubMed, ensure biopython is installed
+pip install biopython
 ```
 
-### Model Not Found
+**Connection Errors**
 
-```
-Model 'glm-5:cloud' not found locally.
-```
-
-**Solution**: Pull the model:
 ```bash
+# Check Ollama status
+python main.py --status
+
+# For VPN/proxy issues, use offline mode
+python main.py --topic "Your topic" --offline
+```
+
+**Model Not Found**
+
+```bash
+# List installed models
+ollama list
+
+# Pull a model
 ollama pull glm-5:cloud
+ollama pull llama3.2
 ```
 
-Or use an already installed model like `llama3.2`:
+## Contributing
+
+Contributions are welcome! Please follow these steps:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+### Development Setup
+
 ```bash
-python main.py --topic "Topic" --model llama3.2
+# Clone your fork
+git clone https://github.com/yourusername/research-assistant.git
+cd research-assistant
+
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run tests (when available)
+python -m pytest
 ```
 
-### Connection Issues
+## Security Notes
 
-If using a remote Ollama instance, ensure:
-1. Ollama is running on the remote server
-2. Firewall allows connections on port 11434
-3. Use `--ollama-host` flag or set `OLLAMA_HOST` in `.env`
+- **API Keys**: Never commit `.env` files or API keys to version control
+- **Output Files**: Generated papers are excluded from git by default
+- **Sensitive Topics**: Review generated content before sharing publicly
 
 ## License
 
-MIT License
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Acknowledgments
+
+- [LangChain](https://github.com/langchain-ai/langchain) - Agent framework
+- [LangGraph](https://github.com/langchain-ai/langgraph) - Workflow orchestration
+- [Ollama](https://ollama.ai) - LLM inference
+- [NCBI E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25501/) - PubMed search API
+
+## Citation
+
+If you use this tool in your research, please cite:
+
+```bibtex
+@software{research_assistant,
+  author = {Your Name},
+  title = {Research Assistant: Multi-Agent AI Research Paper Writer},
+  year = {2024},
+  url = {https://github.com/yourusername/research-assistant}
+}
+```
+
+## Support
+
+- **Issues**: [GitHub Issues](https://github.com/yourusername/research-assistant/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/research-assistant/discussions)
+
+---
+
+**Happy researching!** 📚🔬
